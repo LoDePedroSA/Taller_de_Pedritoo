@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    CONFIGURACIÓN FIREBASE
 ============================================================ */
 const firebaseConfig = {
@@ -1933,8 +1933,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /* ============================================================
    CATÁLOGO DE MODIFICACIONES
+   Las fotos ahora se buscan en:
+   https://lodepedrosa.github.io/Taller_de_Pedritoo/Modificaciones/[ID]/
 ============================================================ */
-const BASE_CATALOGO_URL = "https://lodepedrosa.github.io/Taller_de_Pedritoo/";
+const BASE_CATALOGO_URL = "https://lodepedrosa.github.io/Taller_de_Pedritoo/Modificaciones/";
+
+function urlFotoCatalogo(id, numero) {
+  return BASE_CATALOGO_URL + encodeURIComponent(id) + "/" + numero + ".png";
+}
 
 async function cargarCatalogo() {
   const cont = document.getElementById("catalogo-resultados");
@@ -1952,7 +1958,7 @@ async function cargarCatalogo() {
 
     let html = '<div class="catalogo-grid">';
     mods.forEach(m => {
-      const imgUrl = BASE_CATALOGO_URL + encodeURIComponent(m.id) + "/1.png";
+      const imgUrl = urlFotoCatalogo(m.id, 1);
       html +=
         '<div class="catalogo-card" onclick="abrirDetalleCatalogo(\'' + encodeURIComponent(m.id) + '\')">' +
           '<div class="catalogo-img-wrap">' +
@@ -2107,15 +2113,20 @@ async function abrirDetalleCatalogo(idEncoded) {
   const cont = document.getElementById("detalle-catalogo-content");
   if (!cont) return;
 
-  let fotosHtml = '<div class="detalle-fotos-grid">';
+  // Armamos el grid de fotos. Si ninguna carga, se muestra un placeholder.
+  let fotosHtml = '<div class="detalle-fotos-grid" id="detalle-fotos-grid">';
   const maxIntentos = 12;
   for (let i = 1; i <= maxIntentos; i++) {
-    const url = BASE_CATALOGO_URL + encodeURIComponent(mod.id) + "/" + i + ".png";
+    const url = urlFotoCatalogo(mod.id, i);
     fotosHtml +=
       '<img class="detalle-foto" src="' + url + '" alt="' + escapeHtml(mod.nombre) + ' foto ' + i + '" ' +
-      'onerror="this.remove();">';
+      'onerror="this.remove(); window.__detalleFotosCheck && window.__detalleFotosCheck();">';
   }
   fotosHtml += '</div>';
+  fotosHtml += '<div class="detalle-fotos-vacio" id="detalle-fotos-vacio" style="display:none;">' +
+    '<div class="detalle-fotos-vacio-icon">🖼️</div>' +
+    '<div class="detalle-fotos-vacio-text">Sin fotos disponibles para esta modificación.</div>' +
+    '</div>';
 
   let panelHtml = '';
   panelHtml += '<div class="detalle-panel-row"><span class="detalle-label">Precio</span><span class="detalle-precio">$' + formatMoney(mod.precio) + '</span></div>';
@@ -2147,15 +2158,32 @@ async function abrirDetalleCatalogo(idEncoded) {
   cont.innerHTML =
     '<button class="detalle-volver" onclick="volverAlCatalogo()">← Volver al catálogo</button>' +
     '<h2 class="detalle-titulo">' + escapeHtml(mod.nombre) + '</h2>' +
+    (mod.descripcion ? '<p class="detalle-descripcion">' + escapeHtml(mod.descripcion) + '</p>' : '') +
     '<div class="detalle-layout">' +
       '<div class="detalle-fotos">' + fotosHtml + '</div>' +
       '<div class="detalle-panel">' + panelHtml + '</div>' +
     '</div>';
 
+  // Comprobación: si tras un tiempo no quedó ninguna imagen en el grid,
+  // mostramos el placeholder. Así se puede entrar igual aunque no haya fotos.
+  const chequeo = () => {
+    const grid = document.getElementById("detalle-fotos-grid");
+    const vacio = document.getElementById("detalle-fotos-vacio");
+    if (!grid || !vacio) return;
+    const imgs = grid.querySelectorAll("img");
+    if (imgs.length === 0) {
+      grid.style.display = "none";
+      vacio.style.display = "block";
+    }
+  };
+  window.__detalleFotosCheck = chequeo;
+  setTimeout(chequeo, 2500);
+
   switchTab("formato-catalogo-tipo-de-modificacion");
 }
 
 function volverAlCatalogo() {
+  window.__detalleFotosCheck = null;
   switchTab("catalogo");
 }
 
