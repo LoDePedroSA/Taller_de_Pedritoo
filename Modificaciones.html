@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Administrar Modificaciones — Taller de Pedritoo</title>
+
+<style>
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  color: #222;
+  padding-bottom: 120px;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: linear-gradient(135deg, #e0e7ff 0%, #f0e7ff 50%, #e7f0ff 100%);
+  background-size: 400% 400%;
+  background-attachment: fixed;
+  animation: bgShift 20s ease infinite;
+  position: relative;
+}
+
+@keyframes bgShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(60px);
+  opacity: 0.4;
+}
+
+body::before {
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, rgba(0, 123, 255, 0.4), transparent 70%);
+  top: -100px;
+  right: -100px;
+  animation: float1 15s ease-in-out infinite;
+}
+
+body::after {
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(108, 17, 203, 0.3), transparent 70%);
+  bottom: -150px;
+  left: -150px;
+  animation: float2 20s ease-in-out infinite;
+}
+
+@keyframes float1 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-50px, 50px); }
+}
+
+@keyframes float2 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(50px, -50px); }
+}
+
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: #f1f1f1; }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #007bff, #6a11cb);
+  border-radius: 5px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, #0056b3, #4a0f8a);
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px;
+  position: relative;
+  z-index: 1;
+}
+
+h1 {
+  font-size: 2em;
+  margin: 10px 0 20px;
+  background: linear-gradient(135deg, #007bff, #6a11cb, #007bff);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gradientText 4s ease infinite;
+  display: inline-block;
+}
+
+@keyframes gradientText {
+  0%, 100% { background-position: 0% center; }
+  50% { background-position: 100% center; }
+}
+
+.recuadro {
+  background: rgba(255, 255, 255, 0.96);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid #e2e6eb;
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+              box-shadow 0.3s ease,
+              border-color 0.3s ease;
+  animation: cardIn 0.5s ease-out both;
+  position: relative;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(20px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.recuadro:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(0, 123, 255, 0.18);
+  border-color: rgba(0, 123, 255, 0.35);
+}
+
+.recuadro h2 {
+  margin-top: 0;
+  color: #007bff;
+  position: relative;
+  transition: color 0.3s ease;
+  padding-bottom: 8px;
+  font-size: 1.3em;
+}
+
+.recuadro h2::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 0;
+  background: linear-gradient(90deg, #007bff, #6a11cb);
+  border-radius: 2px;
+  transition: width 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.recuadro:hover h2::after { width: 100%; }
+
+input[type="text"],
+input[type="number"],
+textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid #dde3ea;
+  border-radius: 8px;
+  font-size: 14px;
+  margin: 6px 0;
+  font-family: inherit;
+  background: #fafbfc;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+textarea:focus {
+  outline: none;
+  border-color: #007bff;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(0, 123, 255, 0.15);
+}
+
+input::placeholder,
+textarea::placeholder { color: #9aa5b1; }
+
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #445;
+  margin-top: 10px;
+  margin-bottom: 2px;
+}
+
+button {
+  border: none;
+  padding: 11px 22px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+  position: relative;
+  overflow: hidden;
+  font-family: inherit;
+}
+
+button.primary {
+  background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 123, 255, 0.25);
+}
+
+button.primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(0, 123, 255, 0.45);
+  filter: brightness(1.08);
+}
+
+button.primary:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(0, 123, 255, 0.25);
+}
+
+button.danger {
+  background: linear-gradient(135deg, #dc3545 0%, #a71d2a 100%);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(220, 53, 69, 0.25);
+}
+
+button.danger:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(220, 53, 69, 0.45);
+}
+
+button.danger:active { transform: translateY(0); }
+
+button.warning {
+  background: linear-gradient(135deg, #ffc107 0%, #d39e00 100%);
+  color: #1a1a1a;
+  box-shadow: 0 2px 6px rgba(255, 193, 7, 0.3);
+}
+
+button.warning:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(255, 193, 7, 0.5);
+}
+
+button.success {
+  background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(40, 167, 69, 0.3);
+}
+
+button.success:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(40, 167, 69, 0.5);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.btn-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-row button {
+  flex: 1 1 auto;
+  min-width: 120px;
+}
+
+.btn-row button.small {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 9px 16px;
+  font-size: 13px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: #f7f9fc;
+  border: 1.5px solid #dde3ea;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.check-row:hover {
+  border-color: #007bff;
+  background: #eef5ff;
+}
+
+.check-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: #007bff;
+  margin: 0;
+}
+
+.check-row span {
+  font-size: 14px;
+  font-weight: 600;
+  color: #334;
+  user-select: none;
+}
+
+.seccion-opciones {
+  margin-top: 8px;
+  padding: 12px;
+  background: #fafbfc;
+  border: 1.5px solid #e2e6eb;
+  border-radius: 8px;
+}
+
+.opciones-lista {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.opcion-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.opcion-row input {
+  flex: 1;
+  margin: 0;
+}
+
+.opcion-row button {
+  padding: 9px 14px;
+  font-size: 13px;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.add-opcion-btn {
+  margin-top: 8px;
+  padding: 9px 16px;
+  font-size: 13px;
+  background: linear-gradient(135deg, #17a2b8, #0c5460);
+  color: #fff;
+}
+
+.add-opcion-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(23, 162, 184, 0.4);
+}
+
+.aviso-info {
+  font-size: 13px;
+  color: #556;
+  background: #eef5ff;
+  border: 1px solid #cfe2ff;
+  border-radius: 8px;
+  padding: 10px 12px;
+  line-height: 1.5;
+}
+
+.input-sugerencias-wrap {
+  position: relative;
+}
+
+.sugerencias-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border: 1.5px solid #007bff;
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  box-shadow: 0 8px 20px rgba(0, 123, 255, 0.18);
+  z-index: 50;
+  max-height: 220px;
+  overflow-y: auto;
+  display: none;
+}
+
+.sugerencias-dropdown.visible { display: block; }
+
+.sugerencia-item {
+  padding: 10px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f3f7;
+  transition: background 0.15s;
+  font-size: 14px;
+}
+
+.sugerencia-item:last-child { border-bottom: none; }
+
+.sugerencia-item:hover,
+.sugerencia-item.activa {
+  background: #eef5ff;
+}
+
+.sugerencia-item .sug-nombre {
+  font-weight: 700;
+  color: #222;
+}
+
+.sugerencia-item .sug-precio {
+  color: #007bff;
+  font-weight: 600;
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.sugerencia-item .sug-id {
+  font-size: 11px;
+  color: #99a;
+  font-family: 'Courier New', monospace;
+  margin-top: 2px;
+}
+
+.sugerencias-vacio {
+  padding: 12px 14px;
+  color: #889;
+  font-style: italic;
+  font-size: 13px;
+}
+
+.buscador-wrap {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.buscador-wrap input {
+  padding-left: 38px;
+}
+
+.buscador-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  color: #889;
+  pointer-events: none;
+}
+
+.buscador-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #e9edf2;
+  border: none;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+  color: #556;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.buscador-clear.visible { display: flex; }
+
+.buscador-clear:hover {
+  background: #d4dbe4;
+  transform: translateY(-50%) scale(1.1);
+}
+
+.sin-resultados {
+  background: #fff;
+  border: 1px dashed #c7d0da;
+  border-radius: 12px;
+  padding: 24px 20px;
+  text-align: center;
+  color: #667;
+  font-style: italic;
+  margin-top: 10px;
+}
+
+.lista-mods { margin-top: 6px; }
+
+.mod-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #e2e6eb;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  animation: cardIn 0.35s ease-out both;
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.mod-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 123, 255, 0.15);
+  border-color: rgba(0, 123, 255, 0.35);
+}
+
+.mod-item .mod-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.mod-item .mod-nombre {
+  font-weight: 700;
+  color: #222;
+  font-size: 15px;
+  word-break: break-word;
+}
+
+.mod-item .mod-precio {
+  color: #007bff;
+  font-weight: 700;
+  font-size: 14px;
+  margin-top: 2px;
+}
+
+.mod-item .mod-desc {
+  color: #556;
+  font-size: 13px;
+  margin-top: 4px;
+  word-break: break-word;
+  font-style: italic;
+}
+
+.mod-item .mod-badges {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.badge.select {
+  background: #e3f2fd;
+  color: #1565c0;
+}
+
+.badge.input {
+  background: #f3e5f5;
+  color: #6a1b9a;
+}
+
+.mod-item .mod-id {
+  font-size: 11px;
+  color: #99a;
+  font-family: 'Courier New', monospace;
+  margin-top: 2px;
+}
+
+.mod-item .mod-acciones {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mod-item .mod-acciones button {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.mod-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.mod-edit-form .edit-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.mod-edit-form input {
+  flex: 1 1 140px;
+  margin: 0;
+}
+
+.mod-edit-form textarea {
+  margin: 0;
+}
+
+.mod-edit-form .btn-row {
+  margin: 0;
+  flex-wrap: wrap;
+}
+
+.mod-edit-form .btn-row button {
+  padding: 9px 14px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.vacio {
+  background: #fff;
+  border: 1px dashed #c7d0da;
+  border-radius: 12px;
+  padding: 30px 20px;
+  text-align: center;
+  color: #667;
+  font-style: italic;
+  margin-top: 10px;
+}
+
+.contador {
+  color: #555;
+  font-size: 14px;
+  margin: 6px 0 12px;
+  font-weight: 600;
+}
+
+.error-msg {
+  color: #dc3545;
+  font-size: 13px;
+  margin-top: 6px;
+  min-height: 16px;
+  font-weight: 500;
+}
+
+#toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 10000;
+  pointer-events: none;
+  max-width: calc(100vw - 40px);
+}
+
+.toast {
+  min-width: 240px;
+  max-width: 380px;
+  background: #1e1e1e;
+  color: #fff;
+  border-radius: 10px;
+  padding: 14px 18px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  animation: toastIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  font-size: 14px;
+  line-height: 1.4;
+  position: relative;
+  overflow: hidden;
+}
+
+.toast.removing { animation: toastOut 0.3s ease-in forwards; }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(120%); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes toastOut {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(120%); }
+}
+
+.toast .toast-icon {
+  font-size: 20px;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.toast .toast-text { flex: 1; white-space: pre-line; }
+
+.toast::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.25);
+  animation: toastBar 4s linear forwards;
+  transform-origin: left center;
+}
+
+@keyframes toastBar {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+.toast.success { background: linear-gradient(135deg, #155724, #28a745); }
+.toast.error { background: linear-gradient(135deg, #721c24, #dc3545); }
+.toast.info { background: linear-gradient(135deg, #0c5460, #17a2b8); }
+.toast.warning { background: linear-gradient(135deg, #856404, #ffc107); color: #1a1a1a; }
+
+.loading {
+  text-align: center;
+  padding: 30px;
+  color: #667;
+  font-style: italic;
+}
+
+.spinner {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border: 3px solid rgba(0, 123, 255, 0.2);
+  border-top-color: #007bff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+hr {
+  border: none;
+  border-top: 1px solid #eaeaea;
+  margin: 16px 0;
+}
+
+hr.mini {
+  border-top: 1px solid #f3f3f3;
+  margin: 10px 0;
+}
+
+@media (max-width: 600px) {
+  .mod-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .mod-item .mod-acciones {
+    justify-content: flex-end;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <h1>⚙️ Administrar Modificaciones</h1>
+  <p style="color:#556;margin-top:-10px;margin-bottom:20px;font-size:14px;">
+    Gestioná los tipos de modificación y sus precios que se usan en los pedidos del Taller de Pedritoo.
+    Los cambios se guardan directamente en Firestore → <strong>modificaciones</strong>.
+  </p>
+
+  <!-- ================== CREAR ================== -->
+  <div class="recuadro">
+    <h2>➕ Crear nueva modificación</h2>
+    <label for="nueva-nombre">Nombre de la modificación</label>
+    <div class="input-sugerencias-wrap">
+      <input type="text" id="nueva-nombre" placeholder="Ej: Pintura extra, Repuesto importado..." maxlength="80" autocomplete="off">
+      <div class="sugerencias-dropdown" id="sugerencias-dropdown"></div>
+    </div>
+
+    <label for="nueva-descripcion">Descripción</label>
+    <textarea id="nueva-descripcion" placeholder="Describí qué incluye esta modificación..." maxlength="500"></textarea>
+
+    <label for="nueva-precio">Precio ($)</label>
+    <input type="number" id="nueva-precio" step="0.01" min="0" placeholder="0.00">
+
+    <label class="check-row" for="nueva-tiene-select">
+      <input type="checkbox" id="nueva-tiene-select" data-toggle-seccion="nueva-select-opciones" onchange="toggleSeccionPorCheckbox(this)">
+      <span>¿Quiere activarle un select?</span>
+    </label>
+
+    <div id="nueva-select-opciones" class="seccion-opciones" style="display:none;">
+      <label>Opciones del select</label>
+      <div class="opciones-lista" id="nueva-opciones-lista"></div>
+      <button type="button" class="add-opcion-btn" onclick="agregarOpcion('nueva-opciones-lista')">➕ Agregar opción</button>
+    </div>
+
+    <label class="check-row" for="nueva-tiene-input">
+      <input type="checkbox" id="nueva-tiene-input" data-toggle-seccion="nueva-input-config" onchange="toggleSeccionPorCheckbox(this)">
+      <span>¿Quiere activarle un Input?</span>
+    </label>
+
+    <div id="nueva-input-config" class="seccion-opciones" style="display:none;">
+      <div class="aviso-info">
+        Si activás el input, el <strong>cliente</strong> verá un campo de texto donde deberá escribir lo que desee
+        (por ejemplo, el color). La información que escriba se guardará automáticamente como nota del pedido.
+      </div>
+    </div>
+
+    <div class="error-msg" id="crear-error"></div>
+
+    <div class="btn-row">
+      <button class="primary" id="btn-crear" onclick="crearModificacion()">➕ Crear modificación</button>
+    </div>
+  </div>
+
+  <!-- ================== LISTA ================== -->
+  <div class="recuadro">
+    <h2>📋 Modificaciones existentes</h2>
+    <div class="contador" id="contador">Cargando...</div>
+
+    <div class="buscador-wrap">
+      <span class="buscador-icon">🔍</span>
+      <input type="text" id="buscador" placeholder="Buscar modificación por nombre..." autocomplete="off">
+      <button type="button" class="buscador-clear" id="buscador-clear" onclick="limpiarBuscador()" title="Limpiar búsqueda">✕</button>
+    </div>
+
+    <div class="btn-row" style="margin-bottom:14px;">
+      <button class="primary" id="btn-refrescar" onclick="cargarLista(true)">🔄 Refrescar</button>
+    </div>
+
+    <div id="lista-modificaciones" class="lista-mods">
+      <div class="loading"><span class="spinner"></span>Cargando modificaciones...</div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast-container"></div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyC0Jimi-JuSIF6R18xEB26gHmK2QhIHCKk",
+  authDomain: "armadosstudios.firebaseapp.com",
+  projectId: "armadosstudios",
+  storageBucket: "armadosstudios.firebasestorage.app",
+  messagingSenderId: "750018454804",
+  appId: "1:750018454804:web:3cdb44ea4d63cfca050e01"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const COL = db.collection("modificaciones");
+
+function showToast(message, type = "info", duration = 4000) {
+  const container = document.getElementById("toast-container");
+  if (!container) { console.log("[Toast]", type, message); return; }
+
+  const icons = { success: "✅", error: "❌", info: "ℹ️", warning: "⚠️" };
+  const toast = document.createElement("div");
+  toast.className = "toast " + type;
+
+  const iconEl = document.createElement("span");
+  iconEl.className = "toast-icon";
+  iconEl.textContent = icons[type] || icons.info;
+
+  const textEl = document.createElement("span");
+  textEl.className = "toast-text";
+  textEl.textContent = message;
+
+  toast.appendChild(iconEl);
+  toast.appendChild(textEl);
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.classList.add("removing");
+    setTimeout(() => toast.remove(), 300);
+  }, duration);
+}
+
+function escapeHtml(s) {
+  if (s === null || s === undefined) return "";
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatMoney(val) {
+  const n = Number(val);
+  if (isNaN(n)) return "0";
+  return n.toLocaleString("es-AR");
+}
+
+function normalizarTexto(str) {
+  return String(str)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+let modificacionesCache = [];
+let editandoId = null;
+let filtroBusqueda = "";
+
+function toggleSeccionPorCheckbox(checkbox) {
+  if (!checkbox) return;
+  const targetId = checkbox.getAttribute("data-toggle-seccion");
+  if (!targetId) return;
+  const seccion = document.getElementById(targetId);
+  if (!seccion) return;
+
+  seccion.style.display = checkbox.checked ? "block" : "none";
+
+  if (checkbox.checked && targetId.endsWith("-select-opciones")) {
+    const lista = seccion.querySelector(".opciones-lista");
+    if (lista && lista.children.length === 0) {
+      agregarOpcion(lista.id);
+      agregarOpcion(lista.id);
+    }
+  }
+}
+
+function agregarOpcion(listaId, valor) {
+  const lista = document.getElementById(listaId);
+  if (!lista) return;
+
+  const row = document.createElement("div");
+  row.className = "opcion-row";
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "opcion-input";
+  input.placeholder = "Ej: Rojo, Azul, Verde...";
+  input.value = valor || "";
+  input.maxLength = 80;
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "danger small";
+  btn.textContent = "✕";
+  btn.title = "Eliminar opción";
+  btn.onclick = () => row.remove();
+
+  row.appendChild(input);
+  row.appendChild(btn);
+  lista.appendChild(row);
+
+  if (!valor) setTimeout(() => input.focus(), 30);
+}
+
+function recolectarOpciones(listaId) {
+  const lista = document.getElementById(listaId);
+  if (!lista) return [];
+  const opciones = [];
+  lista.querySelectorAll(".opcion-input").forEach(inp => {
+    const v = inp.value.trim();
+    if (v) opciones.push(v);
+  });
+  return opciones;
+}
+
+function limpiarOpciones(listaId) {
+  const lista = document.getElementById(listaId);
+  if (lista) lista.innerHTML = "";
+}
+
+async function cargarLista(mostrarToast = false) {
+  const listaEl = document.getElementById("lista-modificaciones");
+  const contadorEl = document.getElementById("contador");
+  const btnRefresh = document.getElementById("btn-refrescar");
+
+  btnRefresh.disabled = true;
+  listaEl.innerHTML = '<div class="loading"><span class="spinner"></span>Cargando modificaciones...</div>';
+  contadorEl.textContent = "Cargando...";
+
+  try {
+    const snap = await COL.orderBy("nombre").get();
+    modificacionesCache = [];
+    snap.forEach(doc => {
+      const d = doc.data();
+      modificacionesCache.push({
+        id: doc.id,
+        nombre: d.nombre || doc.id,
+        descripcion: d.descripcion || "",
+        precio: Number(d.precio) || 0,
+        tieneSelect: !!d.tieneSelect,
+        opcionesSelect: Array.isArray(d.opcionesSelect) ? d.opcionesSelect : [],
+        tieneInput: !!d.tieneInput
+      });
+    });
+
+    renderLista();
+    if (mostrarToast) showToast("Lista actualizada.", "success");
+  } catch (e) {
+    console.error(e);
+    listaEl.innerHTML = '<div class="vacio">Error al cargar: ' + escapeHtml(e.message) + '</div>';
+    contadorEl.textContent = "";
+    showToast("Error al cargar modificaciones: " + e.message, "error");
+  } finally {
+    btnRefresh.disabled = false;
+  }
+}
+
+function renderLista() {
+  const listaEl = document.getElementById("lista-modificaciones");
+  const contadorEl = document.getElementById("contador");
+  const clearBtn = document.getElementById("buscador-clear");
+
+  if (clearBtn) clearBtn.classList.toggle("visible", filtroBusqueda.length > 0);
+
+  const filtroNorm = normalizarTexto(filtroBusqueda);
+
+  let visibles = modificacionesCache;
+  if (filtroNorm) {
+    visibles = modificacionesCache.filter(m =>
+      normalizarTexto(m.nombre).includes(filtroNorm)
+    );
+  }
+
+  if (!filtroNorm) {
+    contadorEl.textContent = "Total: " + modificacionesCache.length + " modificación(es)";
+  } else {
+    contadorEl.textContent = "Mostrando " + visibles.length + " de " + modificacionesCache.length + " modificación(es)";
+  }
+
+  if (modificacionesCache.length === 0) {
+    listaEl.innerHTML = '<div class="vacio">Todavía no hay modificaciones creadas. ¡Creá la primera arriba!</div>';
+    return;
+  }
+
+  if (visibles.length === 0) {
+    listaEl.innerHTML = '<div class="sin-resultados">No se encontraron modificaciones que coincidan con "<strong>' + escapeHtml(filtroBusqueda) + '</strong>".</div>';
+    return;
+  }
+
+  let html = "";
+  visibles.forEach(m => {
+    if (editandoId === m.id) {
+      html += renderFilaEdicion(m);
+    } else {
+      html += renderFilaNormal(m);
+    }
+  });
+  listaEl.innerHTML = html;
+
+  vincularEventosEdicion();
+}
+
+function renderFilaNormal(m) {
+  let badges = "";
+  if (m.tieneSelect) badges += '<span class="badge select">Select</span>';
+  if (m.tieneInput) badges += '<span class="badge input">Input</span>';
+
+  return (
+    '<div class="mod-item" data-id="' + escapeHtml(m.id) + '">' +
+      '<div class="mod-info">' +
+        '<div class="mod-nombre">' + escapeHtml(m.nombre) + '</div>' +
+        (m.descripcion ? '<div class="mod-desc">' + escapeHtml(m.descripcion) + '</div>' : '') +
+        '<div class="mod-precio">$' + formatMoney(m.precio) + '</div>' +
+        (badges ? '<div class="mod-badges">' + badges + '</div>' : '') +
+        '<div class="mod-id">ID: ' + escapeHtml(m.id) + '</div>' +
+      '</div>' +
+      '<div class="mod-acciones">' +
+        '<button class="warning small" onclick="iniciarEdicion(\'' + escapeHtml(m.id) + '\')">✏️ Editar</button>' +
+        '<button class="danger small" onclick="eliminarModificacion(\'' + escapeHtml(m.id) + '\', \'' + escapeHtml(m.nombre.replace(/'/g, "\\'")) + '\')">🗑 Eliminar</button>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+function renderFilaEdicion(m) {
+  const id = escapeHtml(m.id);
+  const selectChecked = m.tieneSelect ? "checked" : "";
+  const inputChecked = m.tieneInput ? "checked" : "";
+
+  let opcionesHtml = "";
+  if (m.tieneSelect && m.opcionesSelect && m.opcionesSelect.length > 0) {
+    m.opcionesSelect.forEach(o => {
+      opcionesHtml +=
+        '<div class="opcion-row">' +
+          '<input type="text" class="opcion-input" value="' + escapeHtml(o) + '" maxlength="80">' +
+          '<button type="button" class="danger small" onclick="this.parentElement.remove()">✕</button>' +
+        '</div>';
+    });
+  } else if (m.tieneSelect) {
+    opcionesHtml =
+      '<div class="opcion-row">' +
+        '<input type="text" class="opcion-input" placeholder="Ej: Rojo, Azul, Verde..." maxlength="80">' +
+        '<button type="button" class="danger small" onclick="this.parentElement.remove()">✕</button>' +
+      '</div>' +
+      '<div class="opcion-row">' +
+        '<input type="text" class="opcion-input" placeholder="Ej: Rojo, Azul, Verde..." maxlength="80">' +
+        '<button type="button" class="danger small" onclick="this.parentElement.remove()">✕</button>' +
+      '</div>';
+  }
+
+  const opcionesListaId = "edit-opciones-lista-" + id;
+  const selectSeccionId = "edit-select-seccion-" + id;
+  const inputSeccionId = "edit-input-seccion-" + id;
+
+  return (
+    '<div class="mod-item" data-id="' + id + '">' +
+      '<div class="mod-edit-form">' +
+        '<div class="edit-row">' +
+          '<input type="text" id="edit-nombre-' + id + '" value="' + escapeHtml(m.nombre) + '" placeholder="Nombre" maxlength="80">' +
+          '<input type="number" id="edit-precio-' + id + '" value="' + m.precio + '" step="0.01" min="0" placeholder="Precio">' +
+        '</div>' +
+        '<textarea id="edit-descripcion-' + id + '" placeholder="Descripción..." maxlength="500">' + escapeHtml(m.descripcion || "") + '</textarea>' +
+
+        '<label class="check-row" for="edit-tiene-select-' + id + '">' +
+          '<input type="checkbox" id="edit-tiene-select-' + id + '" ' + selectChecked + ' data-toggle-seccion="' + selectSeccionId + '">' +
+          '<span>¿Quiere activarle un select?</span>' +
+        '</label>' +
+
+        '<div id="' + selectSeccionId + '" class="seccion-opciones" style="display:' + (m.tieneSelect ? "block" : "none") + ';">' +
+          '<label>Opciones del select</label>' +
+          '<div class="opciones-lista" id="' + opcionesListaId + '">' + opcionesHtml + '</div>' +
+          '<button type="button" class="add-opcion-btn" onclick="agregarOpcion(\'' + opcionesListaId + '\')">➕ Agregar opción</button>' +
+        '</div>' +
+
+        '<label class="check-row" for="edit-tiene-input-' + id + '">' +
+          '<input type="checkbox" id="edit-tiene-input-' + id + '" ' + inputChecked + ' data-toggle-seccion="' + inputSeccionId + '">' +
+          '<span>¿Quiere activarle un Input?</span>' +
+        '</label>' +
+
+        '<div id="' + inputSeccionId + '" class="seccion-opciones" style="display:' + (m.tieneInput ? "block" : "none") + ';">' +
+          '<div class="aviso-info">' +
+            'Si activás el input, el <strong>cliente</strong> verá un campo de texto donde deberá escribir lo que desee ' +
+            '(por ejemplo, el color). La información que escriba se guardará automáticamente como nota del pedido.' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="btn-row">' +
+          '<button class="success small" onclick="guardarEdicion(\'' + id + '\')">💾 Guardar</button>' +
+          '<button class="primary small" onclick="cancelarEdicion()">✖ Cancelar</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+function vincularEventosEdicion() {
+  document.querySelectorAll(".mod-edit-form input[type='checkbox'][data-toggle-seccion]").forEach(cb => {
+    if (cb.dataset.bound === "1") return;
+    cb.dataset.bound = "1";
+    cb.addEventListener("change", () => toggleSeccionPorCheckbox(cb));
+  });
+}
+
+function limpiarBuscador() {
+  const input = document.getElementById("buscador");
+  input.value = "";
+  filtroBusqueda = "";
+  renderLista();
+  input.focus();
+}
+
+function renderSugerencias() {
+  const input = document.getElementById("nueva-nombre");
+  const dropdown = document.getElementById("sugerencias-dropdown");
+  const texto = input.value.trim();
+  const textoNorm = normalizarTexto(texto);
+
+  if (textoNorm.length < 2) {
+    dropdown.classList.remove("visible");
+    dropdown.innerHTML = "";
+    return;
+  }
+
+  const coincidencias = modificacionesCache.filter(m =>
+    normalizarTexto(m.nombre).includes(textoNorm)
+  );
+
+  if (coincidencias.length === 0) {
+    dropdown.innerHTML = '<div class="sugerencias-vacio">No hay modificaciones existentes con ese nombre.</div>';
+    dropdown.classList.add("visible");
+    return;
+  }
+
+  let html = "";
+  coincidencias.forEach(m => {
+    html +=
+      '<div class="sugerencia-item" onclick="aplicarSugerencia(\'' + escapeHtml(m.nombre.replace(/'/g, "\\'")) + '\',' + m.precio + ')">' +
+        '<div class="sug-nombre">' + escapeHtml(m.nombre) + '</div>' +
+        '<div class="sug-precio">$' + formatMoney(m.precio) + '</div>' +
+        '<div class="sug-id">ID: ' + escapeHtml(m.id) + '</div>' +
+      '</div>';
+  });
+  dropdown.innerHTML = html;
+  dropdown.classList.add("visible");
+}
+
+function aplicarSugerencia(nombre, precio) {
+  const input = document.getElementById("nueva-nombre");
+  const precioInput = document.getElementById("nueva-precio");
+  input.value = nombre;
+  if (precioInput && (precioInput.value === "" || precioInput.value === "0")) {
+    precioInput.value = precio;
+  }
+  document.getElementById("sugerencias-dropdown").classList.remove("visible");
+  precioInput.focus();
+}
+
+function ocultarSugerencias() {
+  const dropdown = document.getElementById("sugerencias-dropdown");
+  dropdown.classList.remove("visible");
+}
+
+async function crearModificacion() {
+  const nombreEl = document.getElementById("nueva-nombre");
+  const descripcionEl = document.getElementById("nueva-descripcion");
+  const precioEl = document.getElementById("nueva-precio");
+  const tieneSelectEl = document.getElementById("nueva-tiene-select");
+  const tieneInputEl = document.getElementById("nueva-tiene-input");
+  const errEl = document.getElementById("crear-error");
+  const btn = document.getElementById("btn-crear");
+
+  const nombre = nombreEl.value.trim();
+  const descripcion = descripcionEl.value.trim();
+  let precio = parseFloat(precioEl.value);
+  const tieneSelect = !!(tieneSelectEl && tieneSelectEl.checked);
+  const opcionesSelect = tieneSelect ? recolectarOpciones("nueva-opciones-lista") : [];
+  const tieneInput = !!(tieneInputEl && tieneInputEl.checked);
+
+  errEl.textContent = "";
+  ocultarSugerencias();
+
+  if (!nombre) {
+    errEl.textContent = "El nombre es obligatorio.";
+    nombreEl.focus();
+    return;
+  }
+
+  if (isNaN(precio) || precio < 0) {
+    errEl.textContent = "El precio debe ser un número mayor o igual a 0.";
+    precioEl.focus();
+    return;
+  }
+
+  if (tieneSelect && opcionesSelect.length === 0) {
+    errEl.textContent = "Si activás un select, agregá al menos una opción.";
+    return;
+  }
+
+  const dup = modificacionesCache.find(m => normalizarTexto(m.nombre) === normalizarTexto(nombre));
+  if (dup) {
+    errEl.textContent = "Ya existe una modificación con ese nombre (ID: " + dup.id + ").";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "⏳ Creando...";
+
+  try {
+    const ref = await COL.add({
+      nombre,
+      descripcion,
+      precio,
+      tieneSelect,
+      opcionesSelect,
+      tieneInput,
+      creadoEn: new Date().toISOString()
+    });
+
+    showToast("Modificación '" + nombre + "' creada (ID: " + ref.id + ").", "success");
+
+    nombreEl.value = "";
+    descripcionEl.value = "";
+    precioEl.value = "";
+    if (tieneSelectEl) tieneSelectEl.checked = false;
+    if (tieneInputEl) tieneInputEl.checked = false;
+    document.getElementById("nueva-select-opciones").style.display = "none";
+    document.getElementById("nueva-input-config").style.display = "none";
+    limpiarOpciones("nueva-opciones-lista");
+    nombreEl.focus();
+
+    await cargarLista(false);
+  } catch (e) {
+    console.error(e);
+    errEl.textContent = "Error al crear: " + e.message;
+    showToast("Error al crear la modificación: " + e.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "➕ Crear modificación";
+  }
+}
+
+function iniciarEdicion(id) {
+  editandoId = id;
+  renderLista();
+  setTimeout(() => {
+    const input = document.getElementById("edit-nombre-" + id);
+    if (input) { input.focus(); input.select(); }
+  }, 30);
+}
+
+function cancelarEdicion() {
+  editandoId = null;
+  renderLista();
+}
+
+async function guardarEdicion(id) {
+  const nombreEl = document.getElementById("edit-nombre-" + id);
+  const descripcionEl = document.getElementById("edit-descripcion-" + id);
+  const precioEl = document.getElementById("edit-precio-" + id);
+  const tieneSelectEl = document.getElementById("edit-tiene-select-" + id);
+  const tieneInputEl = document.getElementById("edit-tiene-input-" + id);
+  const opcionesListaId = "edit-opciones-lista-" + id;
+
+  if (!nombreEl || !precioEl) return;
+
+  const nombre = nombreEl.value.trim();
+  const descripcion = descripcionEl ? descripcionEl.value.trim() : "";
+  let precio = parseFloat(precioEl.value);
+  const tieneSelect = !!(tieneSelectEl && tieneSelectEl.checked);
+  const opcionesSelect = tieneSelect ? recolectarOpciones(opcionesListaId) : [];
+  const tieneInput = !!(tieneInputEl && tieneInputEl.checked);
+
+  if (!nombre) {
+    showToast("El nombre no puede estar vacío.", "warning");
+    nombreEl.focus();
+    return;
+  }
+
+  if (isNaN(precio) || precio < 0) {
+    showToast("El precio debe ser un número mayor o igual a 0.", "warning");
+    precioEl.focus();
+    return;
+  }
+
+  if (tieneSelect && opcionesSelect.length === 0) {
+    showToast("Si activás un select, agregá al menos una opción.", "warning");
+    return;
+  }
+
+  const dup = modificacionesCache.find(
+    m => m.id !== id && normalizarTexto(m.nombre) === normalizarTexto(nombre)
+  );
+  if (dup) {
+    showToast("Ya existe otra modificación con ese nombre (ID: " + dup.id + ").", "warning");
+    return;
+  }
+
+  try {
+    await COL.doc(id).update({
+      nombre,
+      descripcion,
+      precio,
+      tieneSelect,
+      opcionesSelect,
+      tieneInput,
+      actualizadoEn: new Date().toISOString()
+    });
+
+    showToast("Modificación actualizada correctamente.", "success");
+    editandoId = null;
+    await cargarLista(false);
+  } catch (e) {
+    console.error(e);
+    showToast("Error al actualizar: " + e.message, "error");
+  }
+}
+
+async function eliminarModificacion(id, nombre) {
+  const ok = confirm(
+    "¿Seguro que querés eliminar la modificación?\n\n" +
+    "Nombre: " + nombre + "\n" +
+    "ID: " + id + "\n\n" +
+    "Esta acción no se puede deshacer. Los pedidos existentes que ya usaban esta modificación NO se verán afectados."
+  );
+  if (!ok) return;
+
+  try {
+    await COL.doc(id).delete();
+    showToast("Modificación '" + nombre + "' eliminada.", "success");
+    if (editandoId === id) editandoId = null;
+    await cargarLista(false);
+  } catch (e) {
+    console.error(e);
+    showToast("Error al eliminar: " + e.message, "error");
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  cargarLista(false);
+
+  const buscador = document.getElementById("buscador");
+  buscador.addEventListener("input", () => {
+    filtroBusqueda = buscador.value;
+    renderLista();
+  });
+  buscador.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") limpiarBuscador();
+  });
+
+  const nuevaNombre = document.getElementById("nueva-nombre");
+  const nuevaPrecio = document.getElementById("nueva-precio");
+  const dropdown = document.getElementById("sugerencias-dropdown");
+
+  nuevaNombre.addEventListener("input", renderSugerencias);
+  nuevaNombre.addEventListener("focus", () => {
+    if (nuevaNombre.value.trim().length >= 2) renderSugerencias();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".input-sugerencias-wrap")) {
+      ocultarSugerencias();
+    }
+  });
+
+  nuevaNombre.addEventListener("keydown", (e) => {
+    const items = dropdown.querySelectorAll(".sugerencia-item");
+    const activo = dropdown.querySelector(".sugerencia-item.activa");
+    let idx = activo ? Array.from(items).indexOf(activo) : -1;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (items.length > 0) {
+        idx = (idx + 1) % items.length;
+        items.forEach(it => it.classList.remove("activa"));
+        items[idx].classList.add("activa");
+        items[idx].scrollIntoView({ block: "nearest" });
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (items.length > 0) {
+        idx = (idx - 1 + items.length) % items.length;
+        items.forEach(it => it.classList.remove("activa"));
+        items[idx].classList.add("activa");
+        items[idx].scrollIntoView({ block: "nearest" });
+      }
+    } else if (e.key === "Enter") {
+      if (activo) {
+        e.preventDefault();
+        activo.click();
+      } else {
+        e.preventDefault();
+        nuevaPrecio.focus();
+      }
+    } else if (e.key === "Escape") {
+      ocultarSugerencias();
+    }
+  });
+
+  nuevaPrecio.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); crearModificacion(); }
+  });
+});
+</script>
+
+</body>
+</html>
