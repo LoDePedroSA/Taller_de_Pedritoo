@@ -84,6 +84,35 @@ body::after {
   z-index: 1;
 }
 
+#main-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  margin-bottom: 20px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(226, 230, 235, 0.9);
+  border-radius: 14px;
+  box-shadow: 0 4px 18px rgba(32, 54, 100, 0.1);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+#main-nav button {
+  flex: 1 1 auto;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, #f3f6ff, #ecebff);
+  color: #334;
+  border: 1px solid #e1e5f0;
+}
+
+#main-nav button:hover {
+  color: #fff;
+  background: linear-gradient(135deg, #007bff, #6a11cb);
+  box-shadow: 0 5px 14px rgba(0, 100, 220, 0.22);
+  transform: translateY(-2px);
+}
+
 h1 {
   font-size: 2em;
   margin: 10px 0 20px;
@@ -1767,6 +1796,29 @@ button.small {
   font-weight: 800;
   text-decoration: underline;
   word-break: break-word;
+}
+
+footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 16px 20px;
+  color: #667;
+  font-size: 13px;
+}
+
+footer p { margin: 0; }
+
+.footer-logo {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  border-radius: 8px;
 }
 
 /* Ajuste responsive del botón de teléfono del preview */
