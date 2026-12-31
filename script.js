@@ -936,6 +936,7 @@ async function saveNuevoPedido() {
 
     invalidarCacheClientes();
     prepararNuevoPedido();
+    limpiarCarritoTrasPedido();
 
   } catch (e) {
     console.error(e);
@@ -2019,6 +2020,14 @@ let carrito = JSON.parse(localStorage.getItem("carrito_pedritoo") || "[]");
 function guardarCarrito() {
   localStorage.setItem("carrito_pedritoo", JSON.stringify(carrito));
   renderCarritoBadge();
+}
+
+function limpiarCarritoTrasPedido() {
+  carrito = [];
+  guardarCarrito();          // guarda [] en localStorage y actualiza el badge
+  renderCarritoLista();      // repinta la lista del panel
+  const panel = document.getElementById("carrito-panel");
+  if (panel) panel.classList.remove("open");
 }
 
 function renderCarritoBadge() {
