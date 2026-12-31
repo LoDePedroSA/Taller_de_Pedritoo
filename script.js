@@ -151,7 +151,7 @@ function switchTab(tabId, options = {}) {
 
   currentTab = tabId;
 
-  if (tabId && tabId !== "pedido" && tabId !== "estadisticas") {
+  if (tabId && tabId !== "pagar") {
     localStorage.setItem("last_tab", tabId);
   }
 
@@ -176,6 +176,10 @@ function goBack() {
     window.scrollTo({ top: prev.scrollY, behavior: "auto" });
   }, 40);
   return true;
+}
+
+function volverInicio() {
+  switchTab("inicio");
 }
 
 /* ============================================================
@@ -678,6 +682,14 @@ function recalcularTodo(containerId) {
 
   const totalEl = document.getElementById(prefijo + "-precio-total");
   if (totalEl) totalEl.value = sumaPrecioFinal.toFixed(2);
+  actualizarSaldoPedido(prefijo);
+}
+
+function actualizarSaldoPedido(prefijo) {
+  const total = Number(document.getElementById(prefijo + "-precio-total")?.value) || 0;
+  const sena = Math.max(0, Number(document.getElementById(prefijo + "-sena")?.value) || 0);
+  const saldoEl = document.getElementById(prefijo + "-saldo-pendiente");
+  if (saldoEl) saldoEl.value = Math.max(0, total - sena).toFixed(2);
 }
 
 /* ============================================================
@@ -717,6 +729,16 @@ function getTelefono(data) {
     if (/^[+\d\s\-()]+$/.test(t)) return t;
   }
   return "";
+}
+
+function getMontoPagado(data) {
+  if (data["sena-pagada"] != null) return Math.max(0, Number(data["sena-pagada"]) || 0);
+  return data["estado-pago"] === "Pagado" ? Math.max(0, Number(data["precio-total"]) || 0) : 0;
+}
+
+function getSaldoPendiente(data) {
+  if (data["saldo-pendiente"] != null) return Math.max(0, Number(data["saldo-pendiente"]) || 0);
+  return Math.max(0, (Number(data["precio-total"]) || 0) - getMontoPagado(data));
 }
 
 /* ============================================================
@@ -894,6 +916,8 @@ async function saveNuevoPedido() {
       "descuento-total": descuento,
       "precio-total": precioTotal,
       "estado-pago": document.getElementById("np-estado-pago").value,
+      "sena-pagada": Math.max(0, Number(document.getElementById("np-sena").value) || 0),
+      "saldo-pendiente": Math.max(0, precioTotal - (Number(document.getElementById("np-sena").value) || 0)),
       mod: document.getElementById("np-mod").value,
       notas: notas,
       registro: new Date().toISOString(),
@@ -926,6 +950,8 @@ async function saveNuevoPedido() {
     addNotaRow("np");
     document.getElementById("np-mod").value = "";
     document.getElementById("np-estado-pago").value = "No pagado";
+    document.getElementById("np-sena").value = "";
+    document.getElementById("np-saldo-pendiente").value = "";
     document.getElementById("np-descuento").value = "";
     document.getElementById("np-precio").value = "";
     document.getElementById("np-precio-total").value = "";
@@ -956,6 +982,12 @@ async function loadModPedido(nut, data) {
   document.getElementById("mp-imagenes-referencia").value = data["imagenes-referencia"] || "";
   document.getElementById("mp-imagenes-terminado").value = data["imagenes-terminado"] || "";
   document.getElementById("mp-estado-pago").value = data["estado-pago"] || "";
+  document.getElementById("mp-estado").value = data.estado || "Solamente tomado";
+  const senaPagada = data["sena-pagada"] != null
+    ? Number(data["sena-pagada"]) || 0
+    : (data["estado-pago"] === "Pagado" ? Number(data["precio-total"]) || 0 : 0);
+  document.getElementById("mp-sena").value = senaPagada;
+  document.getElementById("mp-saldo-pendiente").value = Math.max(0, (Number(data["precio-total"]) || 0) - senaPagada).toFixed(2);
 
   let notasArr = [];
   if (Array.isArray(data.notas)) {
@@ -1033,6 +1065,8 @@ async function updatePedido() {
       "descuento-total": descuento,
       "precio-total": precioTotal,
       "estado-pago": document.getElementById("mp-estado-pago").value,
+      "sena-pagada": Math.max(0, Number(document.getElementById("mp-sena").value) || 0),
+      "saldo-pendiente": Math.max(0, precioTotal - (Number(document.getElementById("mp-sena").value) || 0)),
       mod: document.getElementById("mp-mod").value,
       notas: notas,
       "imagenes-referencia": document.getElementById("mp-imagenes-referencia").value,
@@ -1075,24 +1109,18 @@ function iniciarAutoRefresh(nut) {
 
       const activeEl = document.activeElement;
 
-      const notasRows = document.querySelectorAll("#mp-notas-lista .nota-row");
-      let editingNota = false;
-      notasRows.forEach(r => {
-        const inp = r.querySelector(".nota-input");
-        if (inp && inp === activeEl) editingNota = true;
-      });
-      if (!editingNota) {
-        let notasArr = [];
-        if (Array.isArray(data.notas)) notasArr = data.notas;
-        else if (typeof data.notas === "string" && data.notas.trim()) notasArr = [data.notas.trim()];
-        cargarNotasEnLista("mp", notasArr);
-      }
-
       const modEl = document.getElementById("mp-mod");
       if (activeEl !== modEl) modEl.value = data.mod || "";
       document.getElementById("mp-imagenes-referencia").value = data["imagenes-referencia"] || "";
       document.getElementById("mp-imagenes-terminado").value = data["imagenes-terminado"] || "";
       document.getElementById("mp-estado-pago").value = data["estado-pago"] || "";
+      const senaEl = document.getElementById("mp-sena");
+      if (activeEl !== senaEl) {
+        senaEl.value = data["sena-pagada"] != null
+          ? Number(data["sena-pagada"]) || 0
+          : (data["estado-pago"] === "Pagado" ? Number(data["precio-total"]) || 0 : 0);
+        actualizarSaldoPedido("mp");
+      }
     } catch (e) {
       // silencioso
     }
@@ -1233,6 +1261,8 @@ function renderListadoTickets(filtrados, titulo) {
         '<p><strong>Modelo:</strong> ' + escapeHtml(t.mod || "-") + '</p>' +
         '<p><strong>Personal:</strong> ' + escapeHtml(t.personal || "-") + '</p>' +
         '<p><strong>Registro:</strong> ' + formatDate(t.registro) + '</p>' +
+        '<p><strong>Seña:</strong> $' + formatMoney(getMontoPagado(t)) +
+          ' &nbsp;·&nbsp; <strong>Saldo pendiente:</strong> $' + formatMoney(getSaldoPendiente(t)) + '</p>' +
         '<p><strong>Total:</strong> $' + formatMoney(t["precio-total"]) +
           ' &nbsp;·&nbsp; <strong>Pago:</strong> ' +
           '<span class="estado-badge ' + pagoBadgeClass + '">' + escapeHtml(estadoPago) + '</span>' +
@@ -1398,6 +1428,8 @@ async function abrirPerfilCliente(idEncoded) {
             '<p><strong>Modelo:</strong> ' + escapeHtml(t.mod || "-") + '</p>' +
             '<p><strong>Registro:</strong> ' + formatDate(t.registro) + '</p>' +
             '<p><strong>Total:</strong> $' + formatMoney(t["precio-total"]) + '</p>' +
+            '<p><strong>Seña:</strong> $' + formatMoney(getMontoPagado(t)) + '</p>' +
+            '<p><strong>Saldo pendiente:</strong> $' + formatMoney(getSaldoPendiente(t)) + '</p>' +
           '</div>';
       });
     }
@@ -1429,6 +1461,7 @@ async function abrirPerfilCliente(idEncoded) {
 ============================================================ */
 async function loadPedidoTab(nut) {
   try {
+    localStorage.setItem("last_order_nut", nut);
     const doc = await db.collection("ticket").doc(nut).get();
     if (!doc.exists) {
       document.getElementById("pedido-content").innerHTML =
@@ -1513,6 +1546,8 @@ function renderPedido(data) {
       '<strong>Precio del Pedido:</strong><div class="readonly-field">$' + formatMoney(data.precio) + '</div><hr class="mini">' +
       '<strong>Descuentos aplicados en total:</strong><div class="readonly-field">' + escapeHtml(String(data["descuento-total"] != null ? data["descuento-total"] : "-")) + '</div><hr class="mini">' +
       '<strong>Total a pagar:</strong><div class="readonly-field">$' + formatMoney(data["precio-total"]) + '</div><hr class="mini">' +
+      '<strong>Seña pagada:</strong><div class="readonly-field">$' + formatMoney(getMontoPagado(data)) + '</div><hr class="mini">' +
+      '<strong>Saldo pendiente:</strong><div class="readonly-field">$' + formatMoney(getSaldoPendiente(data)) + '</div><hr class="mini">' +
       '<strong>Estado del pago:</strong><div class="readonly-field" style="color:' + estadoPagoColor + ';font-weight:700;">' + escapeHtml(estadoPago || "-") + '</div><hr class="mini">' +
       '<strong>NUT del Pedido:</strong><div class="readonly-field">' + escapeHtml(data.NUT || "-") + '</div><hr class="mini">' +
       '<strong>Modelo del Pedido:</strong><div class="readonly-field">' + escapeHtml(data.mod || "-") + '</div><hr class="mini">' +
@@ -1728,13 +1763,7 @@ const COMMANDS = [
     description: "Vuelve a solicitar los datos de la base de datos para tener la última versión de todo.",
     args: [],
     execute: async () => {
-      invalidarCacheClientes();
-      invalidarCacheModificaciones();
-      cachedTickets = null;
-      await cargarModificaciones(true);
-      await cargarClientes(true);
-      await cargarTickets(true);
-      await refrescarSelectsModificaciones();
+      await actualizarDatosDesdeBase();
       showToast("Base de datos actualizada desde Firestore.", "success");
     }
   },
@@ -1777,10 +1806,12 @@ const COMMANDS = [
       const v = (args[0] || "").trim().toLowerCase();
       if (v === "on") {
         localStorage.setItem("admin", "true");
+        window.__commandMenuForceOpen = false;
         updateUIBasedOnRole();
         showToast("Modo admin activado.", "success");
       } else if (v === "off") {
         localStorage.removeItem("admin");
+        window.__commandMenuForceOpen = false;
         updateUIBasedOnRole();
         window.__commandMenuForceOpen = true;
         showToast("Modo admin desactivado. El menú de comandos sigue disponible hasta recargar.", "info");
@@ -1804,17 +1835,31 @@ const COMMANDS = [
     description: "Actualiza todos los datos nuevos a la Base de Datos.",
     args: [],
     execute: async () => {
-      invalidarCacheClientes();
-      invalidarCacheModificaciones();
-      cachedTickets = null;
-      await refrescarSelectsModificaciones();
-      showToast("Caché limpiado. Los próximos accesos leerán datos frescos de Firestore.", "success");
+      await db.enableNetwork();
+      await db.waitForPendingWrites();
+      await actualizarDatosDesdeBase();
+      showToast("Cambios pendientes sincronizados y datos actualizados desde Firestore.", "success");
     }
   }
 ];
 
 let commandSelectedIndex = -1;
 let commandFiltered = [];
+let commandExecuting = false;
+window.__commandMenuForceOpen = false;
+
+async function actualizarDatosDesdeBase() {
+  await db.enableNetwork();
+  invalidarCacheClientes();
+  invalidarCacheModificaciones();
+  cachedTickets = null;
+  await Promise.all([
+    cargarModificaciones(true),
+    cargarClientes(true),
+    cargarTickets(true)
+  ]);
+  await refrescarSelectsModificaciones();
+}
 
 function toggleCommandMenu() {
   const overlay = document.getElementById("command-overlay");
@@ -1837,125 +1882,183 @@ function openCommandMenu() {
 
 function closeCommandMenu() {
   const overlay = document.getElementById("command-overlay");
-  if (!overlay) return;
-  overlay.classList.remove("open");
+  if (overlay) overlay.classList.remove("open");
+}
+
+function getCommandTabChoices() {
+  return Array.from(document.querySelectorAll(".tab-section"))
+    .map(section => section.id)
+    .filter(Boolean);
 }
 
 function renderCommandSuggestions(query) {
   const container = document.getElementById("command-suggestions");
+  const input = document.getElementById("command-input");
   if (!container) return;
 
-  const q = (query || "").trim().toLowerCase();
+  const raw = String(query || "");
+  const trimmed = raw.trim();
+  const parts = trimmed ? trimmed.split(/\s+/) : [];
+  const firstWord = (parts[0] || "").toLowerCase();
+  const hasArgumentArea = /\s$/.test(raw) || parts.length > 1;
+  const exactCommand = COMMANDS.find(cmd => cmd.name.toLowerCase() === firstWord);
+  commandSelectedIndex = -1;
 
-  commandFiltered = COMMANDS.filter(cmd => {
-    if (!q) return true;
-    if (cmd.name.toLowerCase().startsWith(q)) return true;
-    if (cmd.name.toLowerCase() + " " === q || (cmd.name.toLowerCase() + " ").startsWith(q)) return true;
-    return false;
-  });
+  if (exactCommand) {
+    commandFiltered = [exactCommand];
+    if (exactCommand.args.length === 0) {
+      container.innerHTML =
+        '<div class="command-suggestion">' +
+          '<div class="command-name">' + escapeHtml(exactCommand.name) + '</div>' +
+          '<div class="command-desc">' + escapeHtml(exactCommand.description) + '</div>' +
+        '</div>';
+      if (trimmed.toLowerCase() === exactCommand.name.toLowerCase()) {
+        runCommand(exactCommand, []);
+      }
+      return;
+    }
 
-  if (q.includes(" ")) {
-    const firstWord = q.split(/\s+/)[0];
-    commandFiltered = COMMANDS.filter(cmd => cmd.name.toLowerCase() === firstWord);
-  }
+    if (!hasArgumentArea) {
+      container.innerHTML =
+        '<div class="command-suggestion" onclick="selectCommandByIndex(0)">' +
+          '<div class="command-name">' + escapeHtml(exactCommand.name + " [" + exactCommand.args[0].name + "]") + '</div>' +
+          '<div class="command-desc">' + escapeHtml(exactCommand.description + " Tocá para completar el comando.") + '</div>' +
+        '</div>';
+      return;
+    }
 
-  if (commandFiltered.length === 0) {
-    container.innerHTML = '<div class="command-empty">No hay comandos que coincidan.</div>';
-    commandSelectedIndex = -1;
+    const argument = parts.slice(1).join(" ").toLowerCase();
+    let choices = [];
+    if (exactCommand.name === "/admin") choices = ["on", "off"];
+    if (exactCommand.name === "/goto") choices = getCommandTabChoices();
+    const filteredChoices = choices.filter(choice => !argument || choice.toLowerCase().startsWith(argument));
+    const subjectLabel = exactCommand.args[0].name;
+    let html =
+      '<div class="command-suggestion command-guidance">' +
+        '<div class="command-name">' + escapeHtml(subjectLabel) + '</div>' +
+        '<div class="command-desc">' +
+          (choices.length
+            ? "Elegí un valor o escribilo para completar el comando."
+            : "Escribí " + escapeHtml(subjectLabel) + " y presioná Enter para ejecutar.") +
+        '</div>' +
+      '</div>';
+
+    filteredChoices.forEach(choice => {
+      const nextValue = exactCommand.name + " " + choice;
+      html +=
+        '<div class="command-suggestion" onclick="selectCommandArgument(' + JSON.stringify(nextValue).replace(/"/g, "&quot;") + ')">' +
+          '<div class="command-name">' + escapeHtml(choice) + '</div>' +
+        '</div>';
+    });
+    container.innerHTML = html;
     return;
   }
 
-  if (commandSelectedIndex >= commandFiltered.length) commandSelectedIndex = -1;
+  commandFiltered = COMMANDS.filter(cmd => !firstWord || cmd.name.toLowerCase().startsWith(firstWord));
+  if (commandFiltered.length === 0) {
+    container.innerHTML = '<div class="command-empty">No hay comandos que coincidan.</div>';
+    return;
+  }
 
   let html = "";
   commandFiltered.forEach((cmd, i) => {
-    const argsStr = cmd.args.map(a => "[" + a.name + "]").join(" ");
+    const argsStr = cmd.args.map(arg => "[" + arg.name + "]").join(" ");
     const display = cmd.name + (argsStr ? " " + argsStr : "");
-    const sel = i === commandSelectedIndex ? " selected" : "";
     html +=
-      '<div class="command-suggestion' + sel + '" data-index="' + i + '" ' +
-        'onclick="selectCommandByIndex(' + i + ')">' +
+      '<div class="command-suggestion" data-index="' + i + '" onclick="selectCommandByIndex(' + i + ')">' +
         '<div class="command-name">' + escapeHtml(display) + '</div>' +
         '<div class="command-desc">' + escapeHtml(cmd.description) + '</div>' +
       '</div>';
   });
   container.innerHTML = html;
+  if (input) input.placeholder = "Escribí un comando...";
+}
+
+async function runCommand(cmd, args) {
+  if (commandExecuting) return;
+  commandExecuting = true;
+  closeCommandMenu();
+  try {
+    await cmd.execute(args);
+  } catch (error) {
+    console.error("Error ejecutando el comando " + cmd.name + ":", error);
+    showToast("No se pudo ejecutar " + cmd.name + ": " + (error.message || "error desconocido"), "error");
+  } finally {
+    commandExecuting = false;
+  }
 }
 
 function selectCommandByIndex(i) {
-  commandSelectedIndex = i;
-  const container = document.getElementById("command-suggestions");
-  if (!container) return;
-  const items = container.querySelectorAll(".command-suggestion");
-  items.forEach((it, idx) => it.classList.toggle("selected", idx === i));
-
   const cmd = commandFiltered[i];
-  if (cmd && (!cmd.args || cmd.args.length === 0)) {
-    closeCommandMenu();
-    try { cmd.execute([]); } catch (e) { console.error(e); }
+  const input = document.getElementById("command-input");
+  if (!cmd || !input) return;
+  if (cmd.args.length === 0) {
+    runCommand(cmd, []);
+    return;
   }
+  input.value = cmd.name + " ";
+  renderCommandSuggestions(input.value);
+  input.focus();
 }
+
+function selectCommandArgument(value) {
+  const input = document.getElementById("command-input");
+  if (!input) return;
+  input.value = value;
+  renderCommandSuggestions(value);
+  input.focus();
+  input.setSelectionRange(value.length, value.length);
+}
+
+function executeCommandInput() {
+  const input = document.getElementById("command-input");
+  const raw = input ? input.value.trim() : "";
+  if (!raw) return;
+  const parts = raw.split(/\s+/);
+  const commandName = parts.shift().toLowerCase();
+  const cmd = COMMANDS.find(command => command.name.toLowerCase() === commandName);
+  if (!cmd) {
+    showToast("Comando no encontrado: " + commandName, "error");
+    return;
+  }
+  if (parts.length < cmd.args.length) {
+    showToast("Falta completar: " + cmd.args.slice(parts.length).map(arg => arg.name).join(", "), "warning");
+    return;
+  }
+  runCommand(cmd, parts);
+}
+
+document.addEventListener("keydown", event => {
+  if (event.key === "F9" && (isAdmin() || window.__commandMenuForceOpen)) {
+    event.preventDefault();
+    toggleCommandMenu();
+  }
+});
 
 document.addEventListener("DOMContentLoaded", () => {
   const input = document.getElementById("command-input");
   if (!input) return;
 
-  input.addEventListener("input", () => {
-    renderCommandSuggestions(input.value);
-  });
-
-  input.addEventListener("keydown", (e) => {
+  input.addEventListener("input", () => renderCommandSuggestions(input.value));
+  input.addEventListener("keydown", event => {
     const container = document.getElementById("command-suggestions");
-    const items = container ? container.querySelectorAll(".command-suggestion") : [];
+    const items = container ? container.querySelectorAll(".command-suggestion[data-index]") : [];
 
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
       if (items.length === 0) return;
-      commandSelectedIndex = (commandSelectedIndex + 1) % items.length;
-      items.forEach((it, idx) => it.classList.toggle("selected", idx === commandSelectedIndex));
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      commandSelectedIndex = (commandSelectedIndex + direction + items.length) % items.length;
+      items.forEach((item, index) => item.classList.toggle("selected", index === commandSelectedIndex));
       items[commandSelectedIndex].scrollIntoView({ block: "nearest" });
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      if (items.length === 0) return;
-      commandSelectedIndex = (commandSelectedIndex - 1 + items.length) % items.length;
-      items.forEach((it, idx) => it.classList.toggle("selected", idx === commandSelectedIndex));
-      items[commandSelectedIndex].scrollIntoView({ block: "nearest" });
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      const raw = input.value.trim();
-      if (!raw) {
-        if (commandSelectedIndex >= 0 && commandFiltered[commandSelectedIndex]) {
-          const cmd = commandFiltered[commandSelectedIndex];
-          if (!cmd.args || cmd.args.length === 0) {
-            closeCommandMenu();
-            try { cmd.execute([]); } catch (err) { console.error(err); }
-          } else {
-            input.value = cmd.name + " ";
-            renderCommandSuggestions(input.value);
-          }
-        }
-        return;
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      if (!input.value.trim() && commandSelectedIndex >= 0) {
+        selectCommandByIndex(commandSelectedIndex);
+      } else {
+        executeCommandInput();
       }
-
-      const parts = raw.split(/\s+/);
-      const cmdName = parts[0].toLowerCase();
-      const cmd = COMMANDS.find(c => c.name.toLowerCase() === cmdName);
-      if (!cmd) {
-        showToast("Comando no encontrado: " + cmdName, "error");
-        return;
-      }
-
-      const args = parts.slice(1);
-      if (cmd.args && cmd.args.length > 0 && args.length === 0) {
-        showToast("Faltan argumentos para " + cmd.name, "warning");
-        input.value = cmd.name + " ";
-        renderCommandSuggestions(input.value);
-        return;
-      }
-
-      closeCommandMenu();
-      try { cmd.execute(args); } catch (err) { console.error(err); }
-    } else if (e.key === "Escape") {
+    } else if (event.key === "Escape") {
       closeCommandMenu();
     }
   });
@@ -2865,7 +2968,9 @@ async function guardarAnalisisPedido(info) {
       precio,
       "descuento-total": 0,
       "precio-total": precio,
-      "estado-pago": (info && info.porcentaje >= 75) ? "Pagado" : "No pagado",
+      "estado-pago": (info && info.monto >= precio) ? "Pagado" : "No pagado",
+      "sena-pagada": Math.max(0, Number(info && info.monto) || 0),
+      "saldo-pendiente": Math.max(0, precio - (Number(info && info.monto) || 0)),
       mod: "",
       notas: ["Pago informado por el cliente vía web. Monto detectado: $" + formatMoney(info ? info.monto : 0) +
         " (" + Math.round((info ? info.porcentaje : 0)) + "% del total)."],
@@ -2919,6 +3024,31 @@ window.addEventListener("appinstalled", ocultarBannerInstalar);
 /* ============================================================
    ARRANQUE
 ============================================================ */
-updateUIBasedOnRole();   // oculta las opciones de administrador a los visitantes
-renderCarritoBadge();    // muestra el carrito guardado
+function restaurarUltimaPestana() {
+  const searchParams = new URLSearchParams(window.location.search);
+  const nutFromLink = searchParams.get("") || searchParams.get("nut") ||
+    (window.location.search.match(/^\?=([^&]+)/) || [])[1];
+  const nut = String(nutFromLink || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (nut) {
+    loadPedidoTab(nut);
+    return;
+  }
+
+  const lastTab = localStorage.getItem("last_tab");
+  if (lastTab === "pagar") return;
+  const section = lastTab && document.getElementById(lastTab);
+  if (!section || (section.classList.contains("admin-only") && !isAdmin())) return;
+  if (lastTab === "pedido") {
+    const lastNUT = localStorage.getItem("last_order_nut");
+    if (lastNUT) {
+      loadPedidoTab(lastNUT);
+      return;
+    }
+  }
+  switchTab(lastTab, { push: false, restoreScroll: false, force: true });
+}
+
+updateUIBasedOnRole();
+renderCarritoBadge();
 if (carrito.length > 0) cargarModificaciones().then(renderCarritoLista);
+restaurarUltimaPestana();
