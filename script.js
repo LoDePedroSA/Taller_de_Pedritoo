@@ -357,6 +357,7 @@ async function cargarModificaciones(force = false) {
     lista.sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }));
 
     cachedModificaciones = lista;
+    modificacionesCache = lista; // lo usan el carrito y el detalle del catálogo
   } catch (e) {
     ultimoErrorModificaciones = e;
     console.error("❌ Error cargando modificaciones:", e);
@@ -2872,3 +2873,43 @@ async function guardarAnalisisPedido(info) {
     console.error("No se pudo guardar el análisis del pedido:", e);
   }
 }
+/* ============================================================
+   INSTALAR APP
+============================================================ */
+let eventoInstalar = null;
+
+function ocultarBannerInstalar() {
+  const b = document.getElementById("banner-instalar");
+  if (b) b.remove();
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  eventoInstalar = e;
+  ocultarBannerInstalar();
+
+  const banner = document.createElement("div");
+  banner.id = "banner-instalar";
+  banner.innerHTML =
+    '<span>📲 Instalá la app de Pedritoo</span>' +
+    '<button class="primary small" id="btn-instalar">Instalar app</button>' +
+    '<button class="small" id="btn-instalar-no" title="Cerrar">✕</button>';
+  document.body.appendChild(banner);
+
+  document.getElementById("btn-instalar").onclick = async () => {
+    const ev = eventoInstalar;
+    eventoInstalar = null;
+    ocultarBannerInstalar();
+    if (ev) await ev.prompt(); // abre el cuadro de instalación del navegador
+  };
+  document.getElementById("btn-instalar-no").onclick = ocultarBannerInstalar;
+});
+
+window.addEventListener("appinstalled", ocultarBannerInstalar);
+
+/* ============================================================
+   ARRANQUE
+============================================================ */
+updateUIBasedOnRole();   // oculta las opciones de administrador a los visitantes
+renderCarritoBadge();    // muestra el carrito guardado
+if (carrito.length > 0) cargarModificaciones().then(renderCarritoLista);

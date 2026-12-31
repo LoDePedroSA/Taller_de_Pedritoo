@@ -1,7 +1,7 @@
 /* ============================================================
    SERVICE WORKER — Taller de Pedritoo (independiente)
 ============================================================ */
-const VERSION = "pedritoo-v3";
+const VERSION = "pedritoo-v5";
 
 const SHELL_CACHE = VERSION + "-shell";
 const RUNTIME_CACHE = VERSION + "-runtime";
@@ -10,8 +10,11 @@ const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./script.js",
-  "./style.css",
-  "./manifest.json"
+  "./styles.css",
+  "./manifest.json",
+  "./logo.png",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 /* ---------- Instalación: precachear shell ---------- */

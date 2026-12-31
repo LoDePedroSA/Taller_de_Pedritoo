@@ -1803,3 +1803,26 @@ hr.mini {
   #carrito-panel { width: calc(100vw - 24px); right: 12px; top: 68px; }
   .grafico-barra-horiz-label { flex: 0 0 90px; font-size: 12px; }
 }
+
+/* ============================================================
+   BANNER INSTALAR APP
+============================================================ */
+#banner-instalar {
+  position: fixed;
+  left: 12px;
+  right: 92px;
+  bottom: 16px;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #e2e6eb;
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+  z-index: 9995;
+  font-size: 14px;
+  font-weight: 600;
+}
+#banner-instalar span { flex: 1; }
