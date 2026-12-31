@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    CONFIGURACIÓN FIREBASE
 ============================================================ */
 const firebaseConfig = {
@@ -348,8 +348,9 @@ async function cargarModificaciones(force = false) {
         descripcion: d.descripcion || "",
         precio: precio,
         tieneSelect: !!d.tieneSelect,
-        opcionesSelect: Array.isArray(d.opcionesSelect) ? d.opcionesSelect : [],
-        tieneInput: !!d.tieneInput
+        opcionesSelect: normalizarOpciones(d.opcionesSelect),
+        tieneInput: !!d.tieneInput,
+        inputLabel: d.inputLabel || ""
       });
     });
 
@@ -370,6 +371,27 @@ async function cargarModificaciones(force = false) {
 }
 
 function invalidarCacheModificaciones() { cachedModificaciones = null; }
+
+function normalizarOpcion(o) {
+  if (o === null || o === undefined) return null;
+  if (typeof o === "string") {
+    const nombre = o.trim();
+    if (!nombre) return null;
+    return { nombre, descuento: 0 };
+  }
+  if (typeof o === "object") {
+    const nombre = String(o.nombre ?? o.name ?? o.texto ?? "").trim();
+    if (!nombre) return null;
+    const d = Number(o.descuento ?? o.discount ?? 0);
+    return { nombre, descuento: isNaN(d) || d < 0 ? 0 : d };
+  }
+  return null;
+}
+
+function normalizarOpciones(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.map(normalizarOpcion).filter(Boolean);
+}
 
 /* ============================================================
    FILAS DE MODIFICACIONES
@@ -1451,8 +1473,14 @@ function renderPedido(data) {
         if (m.precioFinal != null && m.precioFinal !== m.precio) {
           extra += " → $" + formatMoney(m.precioFinal);
         }
-        if (m.opcion) extra += " · Opción: " + escapeHtml(m.opcion);
-        if (m.input) extra += " · " + escapeHtml(m.input);
+        if (m.opcion) {
+          extra += " · Opción: " + escapeHtml(m.opcion);
+          if (m.descuento) extra += " (−$" + formatMoney(m.descuento) + ")";
+        }
+        if (m.input) {
+          const lbl = (m.inputLabel || "").trim();
+          extra += " · " + (lbl ? "<strong>" + escapeHtml(lbl) + ":</strong> " : "") + escapeHtml(m.input);
+        }
         return "<li>" + marca + escapeHtml(m.nombre) + extra + "</li>";
       }).join("")
     : "<li>-</li>";
@@ -2017,11 +2045,13 @@ function agregarAlCarrito(idEncoded) {
   const item = {
     id: mod.id,
     nombre: mod.nombre,
-    precio: mod.precio
+    precio: Number(mod.precio) || 0
   };
 
   if (mod.tieneSelect && mod.opcionesSelect && mod.opcionesSelect.length > 0) {
-    item.opcion = mod.opcionesSelect[0];
+    const primera = mod.opcionesSelect[0];
+    item.opcion = primera.nombre;
+    item.descuentoOpcion = Number(primera.descuento) || 0;
   }
 
   carrito.push(item);
@@ -2056,21 +2086,35 @@ function renderCarritoLista() {
   carrito.forEach((item, i) => {
     const mod = modificacionesCache.find(m => m.id === item.id);
     const requiereInput = mod && mod.tieneInput;
+    const labelTxt = (item.inputLabel || (mod && mod.inputLabel) || "").trim();
+    const base = Number(item.precio) || 0;
+    const desc = Number(item.descuentoOpcion) || 0;
+    const final = Math.max(0, base - desc);
 
     html +=
       '<div class="carrito-item" data-carrito-index="' + i + '">' +
         '<div class="carrito-item-info">' +
           '<div class="carrito-item-nombre">' + escapeHtml(item.nombre) + '</div>' +
-          (item.opcion ? '<div class="carrito-item-opcion">Opción: ' + escapeHtml(item.opcion) + '</div>' : '') +
+          (item.opcion ? '<div class="carrito-item-opcion">Opción: ' + escapeHtml(item.opcion) +
+            (desc > 0 ? ' <span style="color:#b45309;font-weight:700;">(−$' + formatMoney(desc) + ')</span>' : '') +
+            '</div>' : '') +
           (requiereInput
             ? '<div class="carrito-item-input-wrap">' +
+                (labelTxt
+                  ? '<div class="carrito-item-input-label" style="font-size:12.5px;color:#445;font-weight:600;margin-bottom:4px;">' + escapeHtml(labelTxt) + '</div>'
+                  : '') +
                 '<input type="text" class="carrito-item-input" data-carrito-input="' + i + '" ' +
-                  'placeholder="Escribí el color que deseás..." maxlength="120" autocomplete="off" ' +
+                  'placeholder="' + escapeHtml(labelTxt || "Escribí lo que deseás...") + '" maxlength="120" autocomplete="off" ' +
                   'value="' + escapeHtml(item.input || "") + '">' +
                 '<div class="carrito-item-input-error" data-carrito-input-error="' + i + '" style="display:none;color:#dc3545;font-size:12px;margin-top:4px;font-weight:600;"></div>' +
               '</div>'
             : '') +
-          '<div class="carrito-item-precio">$' + formatMoney(item.precio) + '</div>' +
+          '<div class="carrito-item-precio">' +
+            (desc > 0
+              ? '<span style="text-decoration:line-through;color:#999;font-size:12px;">$' + formatMoney(base) + '</span> ' +
+                '<span style="color:#28a745;font-weight:700;">$' + formatMoney(final) + '</span>'
+              : '$' + formatMoney(final)) +
+          '</div>' +
         '</div>' +
         '<button class="carrito-item-del" onclick="eliminarDelCarrito(' + i + ')">✕</button>' +
       '</div>';
@@ -2131,24 +2175,37 @@ async function abrirDetalleCatalogo(idEncoded) {
   let panelHtml = '';
   panelHtml += '<div class="detalle-panel-row"><span class="detalle-label">Precio</span><span class="detalle-precio">$' + formatMoney(mod.precio) + '</span></div>';
 
-  if (mod.tieneSelect && mod.opcionesSelect && mod.opcionesSelect.length > 0) {
+    if (mod.tieneSelect && mod.opcionesSelect && mod.opcionesSelect.length > 0) {
     panelHtml += '<div class="detalle-panel-block">' +
       '<label class="detalle-label" for="detalle-select-opcion">Elegí una opción</label>' +
       '<select id="detalle-select-opcion" class="detalle-select">';
     mod.opcionesSelect.forEach(o => {
-      panelHtml += '<option value="' + escapeHtml(o) + '">' + escapeHtml(o) + '</option>';
+      const base = Number(mod.precio) || 0;
+      const desc = Number(o.descuento) || 0;
+      const final = Math.max(0, base - desc);
+      const texto = o.nombre + (desc > 0
+        ? " — $" + formatMoney(final) + " (antes $" + formatMoney(base) + ")"
+        : " — $" + formatMoney(final));
+      panelHtml += '<option value="' + escapeHtml(o.nombre) + '" data-descuento="' + desc + '">' + escapeHtml(texto) + '</option>';
     });
     panelHtml += '</select></div>';
   }
 
   if (mod.tieneInput) {
+    const labelTxt = mod.inputLabel && mod.inputLabel.trim()
+      ? mod.inputLabel.trim()
+      : "Escribí lo que deseás";
+    const placeholderTxt = mod.inputLabel && mod.inputLabel.trim()
+      ? mod.inputLabel.trim()
+      : "Escribí lo que deseás...";
+
     panelHtml +=
       '<div class="detalle-panel-block">' +
         '<label class="detalle-label" for="detalle-input-personalizado">' +
-          'Escribí lo que deseás (ej: color)' +
+          escapeHtml(labelTxt) +
         '</label>' +
         '<input type="text" id="detalle-input-personalizado" class="detalle-input" ' +
-          'placeholder="Escribí el color que deseás..." maxlength="120" autocomplete="off">' +
+          'placeholder="' + escapeHtml(placeholderTxt) + '" maxlength="120" autocomplete="off">' +
         '<div class="detalle-input-error" id="detalle-input-error" style="display:none;color:#dc3545;font-size:12.5px;margin-top:6px;font-weight:600;"></div>' +
       '</div>';
   }
@@ -2164,8 +2221,6 @@ async function abrirDetalleCatalogo(idEncoded) {
       '<div class="detalle-panel">' + panelHtml + '</div>' +
     '</div>';
 
-  // Comprobación: si tras un tiempo no quedó ninguna imagen en el grid,
-  // mostramos el placeholder. Así se puede entrar igual aunque no haya fotos.
   const chequeo = () => {
     const grid = document.getElementById("detalle-fotos-grid");
     const vacio = document.getElementById("detalle-fotos-vacio");
@@ -2194,22 +2249,28 @@ function agregarDetalleAlCarrito() {
   const item = {
     id: mod.id,
     nombre: mod.nombre,
-    precio: mod.precio
+    precio: Number(mod.precio) || 0
   };
 
   const sel = document.getElementById("detalle-select-opcion");
-  if (sel) item.opcion = sel.value;
+  if (sel) {
+    item.opcion = sel.value;
+    const opt = sel.options[sel.selectedIndex];
+    item.descuentoOpcion = opt ? Number(opt.dataset.descuento) || 0 : 0;
+  }
 
   if (mod.tieneInput) {
     const inp = document.getElementById("detalle-input-personalizado");
     const errEl = document.getElementById("detalle-input-error");
     const val = (inp ? inp.value : "").trim();
+    const labelTxt = (mod.inputLabel || "").trim() || "Escribí lo que deseás";
     if (!val) {
       if (errEl) { errEl.textContent = "Por favor, completá este campo antes de agregar al carrito."; errEl.style.display = "block"; }
       if (inp) { inp.style.borderColor = "#dc3545"; inp.style.boxShadow = "0 0 0 2px rgba(220,53,69,0.15)"; inp.focus(); }
       return;
     }
     item.input = val;
+    item.inputLabel = labelTxt;
   }
 
   carrito.push(item);
@@ -2241,11 +2302,9 @@ function finalizarPedidoDesdeCarrito() {
     }
   }
 
-  // Cerrar panel de carrito
   const panel = document.getElementById("carrito-panel");
   if (panel) panel.classList.remove("open");
 
-  // Resetear estado del preview
   resetPreviewEstado();
   switchTab("preview-pedido");
   renderPreviewPedido();
@@ -2295,12 +2354,29 @@ function renderPreviewPedido() {
   let total = 0;
   let html = '<ul class="preview-lista-ul">';
   carrito.forEach(item => {
-    total += Number(item.precio) || 0;
+    const base = Number(item.precio) || 0;
+    const desc = Number(item.descuentoOpcion) || 0;
+    const final = Math.max(0, base - desc);
+    total += final;
+
+    const labelTxt = (item.inputLabel || "").trim();
     html += '<li class="preview-item">' +
       '<div class="preview-item-nombre">' + escapeHtml(item.nombre) + '</div>' +
-      (item.opcion ? '<div class="preview-item-extra">Opción: ' + escapeHtml(item.opcion) + '</div>' : '') +
-      (item.input ? '<div class="preview-item-extra">Dato: ' + escapeHtml(item.input) + '</div>' : '') +
-      '<div class="preview-item-precio">$' + formatMoney(item.precio) + '</div>' +
+      (item.opcion ? '<div class="preview-item-extra">Opción: ' + escapeHtml(item.opcion) +
+        (desc > 0 ? ' <span style="color:#b45309;font-weight:700;">(−$' + formatMoney(desc) + ')</span>' : '') +
+        '</div>' : '') +
+      (item.input
+        ? '<div class="preview-item-extra">' +
+            (labelTxt ? '<strong>' + escapeHtml(labelTxt) + ':</strong> ' : '') +
+            escapeHtml(item.input) +
+          '</div>'
+        : '') +
+      '<div class="preview-item-precio">' +
+        (desc > 0
+          ? '<span style="text-decoration:line-through;color:#999;font-size:12px;">$' + formatMoney(base) + '</span> ' +
+            '<span style="color:#28a745;font-weight:700;">$' + formatMoney(final) + '</span>'
+          : '$' + formatMoney(final)) +
+      '</div>' +
     '</li>';
   });
   html += '</ul>';
@@ -2348,7 +2424,6 @@ async function verificarNombreCliente() {
     const clientes = await cargarClientes(true);
     const norm = normalizarNombre(nombre);
 
-    // Coincidencia exacta
     let exacto = clientes.find(c => normalizarNombre(c.nombre) === norm);
     if (exacto) {
       previewEstado.clienteId = exacto.id;
@@ -2362,7 +2437,6 @@ async function verificarNombreCliente() {
       return;
     }
 
-    // Coincidencia parcial (uno contiene al otro)
     const parciales = clientes.filter(c => {
       const nc = normalizarNombre(c.nombre);
       return nc && (nc.includes(norm) || norm.includes(nc));
@@ -2377,7 +2451,6 @@ async function verificarNombreCliente() {
       return;
     }
 
-    // No hay coincidencias
     okEl.textContent = "";
     errEl.textContent = "No encontramos un cliente con ese nombre. Introducí tu número de teléfono para agregarte al sistema.";
     telBloque.style.display = "block";
@@ -2408,11 +2481,9 @@ async function confirmarUsuarioPreview() {
   try {
     const clientes = await cargarClientes(true);
 
-    // Si ya tenemos clienteId exacto del paso anterior, lo usamos
     if (previewEstado.clienteId) {
       const c = clientes.find(x => x.id === previewEstado.clienteId);
       if (c) {
-        // Actualizar teléfono si estaba vacío
         if (!c.telefono) {
           await db.collection("clientes").doc(c.id).update({ telefono: tel });
           invalidarCacheClientes();
@@ -2426,7 +2497,6 @@ async function confirmarUsuarioPreview() {
       }
     }
 
-    // Buscar por teléfono normalizado
     const porTel = clientes.find(c => normalizarTelefono(c.telefono) === telNorm);
     if (porTel) {
       previewEstado.clienteId = porTel.id;
@@ -2438,7 +2508,6 @@ async function confirmarUsuarioPreview() {
       return;
     }
 
-    // No existe: crear cliente nuevo con el nombre ingresado
     const nombreInput = document.getElementById("preview-nombre");
     const nombre = (nombreInput ? nombreInput.value : "").trim() || "Cliente sin nombre";
 
@@ -2482,7 +2551,11 @@ function irAPagar() {
 let pagarComprobanteDataUrl = null;
 
 function totalCarrito() {
-  return carrito.reduce((s, item) => s + (Number(item.precio) || 0), 0);
+  return carrito.reduce((s, item) => {
+    const base = Number(item.precio) || 0;
+    const desc = Number(item.descuentoOpcion) || 0;
+    return s + Math.max(0, base - desc);
+  }, 0);
 }
 
 function prepararPagarTab() {
@@ -2498,7 +2571,6 @@ function prepararPagarTab() {
       "En caso de no poder abonar ahora, se te tomará una comisión extra por usuario dudoso y tu pedido podrá tardar más en hacerse.";
   }
 
-  // Resetear zona de comprobante
   pagarComprobanteDataUrl = null;
   const previewWrap = document.getElementById("pagar-preview-wrap");
   const previewImg = document.getElementById("pagar-preview-img");
@@ -2539,7 +2611,6 @@ function onComprobanteSeleccionado(ev) {
   reader.readAsDataURL(file);
 }
 
-/* ---------- ANÁLISIS OCR LOCAL (Tesseract.js) ---------- */
 async function analizarComprobante() {
   if (!pagarComprobanteDataUrl) {
     showToast("Primero cargá una captura del comprobante.", "warning");
@@ -2598,7 +2669,6 @@ function procesarTextoComprobante(textoRaw) {
   const textoUpper = texto.toUpperCase();
   const textoCompacto = textoUpper.replace(/\s+/g, "");
 
-  // --- Validaciones obligatorias ---
   const cbuEsperado = "4530000800015886630852";
   const cbuDetectado = textoCompacto.includes(cbuEsperado) ||
     textoCompacto.replace(/[^0-9]/g, "").includes(cbuEsperado);
@@ -2607,12 +2677,10 @@ function procesarTextoComprobante(textoRaw) {
   const cuitDetectado = textoCompacto.replace(/[^0-9]/g, "").includes(cuitEsperadoNorm) ||
     /20[\s\-.]*52675625[\s\-.]*9/.test(textoUpper);
 
-  // --- Datos opcionales ---
   const nombreDetectado =
     /PEDRO\s+GABRIEL[\s,]*OJEDA/.test(textoUpper) ||
     /PEDRO\s+GABRIEL/.test(textoUpper);
 
-  // --- Monto ---
   const monto = extraerMonto(texto);
 
   if (!cbuDetectado || !cuitDetectado) {
@@ -2620,9 +2688,7 @@ function procesarTextoComprobante(textoRaw) {
     return;
   }
 
-  // Todo OK -> evaluar monto
   if (monto == null) {
-    // No se pudo extraer monto, pero CBU y CUIT están -> seguimos con aviso de enviar comprobante
     mostrarAvisoEnviarComprobante();
     return;
   }
@@ -2680,7 +2746,6 @@ function procesarTextoComprobante(textoRaw) {
     });
   }
 
-  // Guardar info de análisis (opcional)
   guardarAnalisisPedido({
     monto,
     porcentaje,
@@ -2691,7 +2756,6 @@ function procesarTextoComprobante(textoRaw) {
 }
 
 function extraerMonto(texto) {
-  // Busca patrones tipo "$2000", "$ 2.000,50", "2000,00", "ARS 2000"
   const candidatos = [];
 
   const regexPesos = /\$\s*([\d.,]+)/g;
@@ -2702,7 +2766,6 @@ function extraerMonto(texto) {
   }
 
   if (candidatos.length === 0) {
-    // Busca números con separador decimal o de miles sin $
     const regexNum = /\b(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+,\d{1,2}|\d{3,})\b/g;
     while ((m = regexNum.exec(texto)) !== null) {
       const n = parsearNumeroArg(m[1]);
@@ -2711,20 +2774,17 @@ function extraerMonto(texto) {
   }
 
   if (candidatos.length === 0) return null;
-  // Devuelve el mayor monto encontrado (suele ser el importe transferido)
   return Math.max(...candidatos);
 }
 
 function parsearNumeroArg(s) {
   if (!s) return null;
   let str = String(s).trim().replace(/\s/g, "");
-  // Formato argentino: puntos como miles, coma como decimal
   if (str.includes(".") && str.includes(",")) {
     str = str.replace(/\./g, "").replace(",", ".");
   } else if (str.includes(",")) {
     str = str.replace(",", ".");
   } else if (str.includes(".")) {
-    // Si hay un solo punto y son 3 dígitos después, puede ser miles
     const partes = str.split(".");
     if (partes[partes.length - 1].length === 3 && partes[0].length <= 3) {
       str = partes.join("");
@@ -2767,15 +2827,21 @@ function mostrarAvisoEnviarMod() {
 async function guardarAnalisisPedido(info) {
   try {
     const nut = await generateUniqueNUT();
-    const mods = carrito.map(item => ({
-      nombre: item.nombre,
-      precio: Number(item.precio) || 0,
-      descuento: 0,
-      precioFinal: Number(item.precio) || 0,
-      activa: false,
-      opcion: item.opcion || "",
-      input: item.input || ""
-    }));
+      const mods = carrito.map(item => {
+      const base = Number(item.precio) || 0;
+      const desc = Number(item.descuentoOpcion) || 0;
+      const final = Math.max(0, base - desc);
+      return {
+        nombre: item.nombre,
+        precio: base,
+        descuento: desc,
+        precioFinal: final,
+        activa: false,
+        opcion: item.opcion || "",
+        input: item.input || "",
+        inputLabel: item.inputLabel || ""
+      };
+    });
 
     const precio = totalCarrito();
     const data = {
