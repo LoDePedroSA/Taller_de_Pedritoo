@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    CONFIGURACIÓN FIREBASE
 ============================================================ */
 const firebaseConfig = {
@@ -3048,6 +3048,7 @@ function restaurarUltimaPestana() {
   switchTab(lastTab, { push: false, restoreScroll: false, force: true });
 }
 
+showWelcome();
 updateUIBasedOnRole();
 renderCarritoBadge();
 if (carrito.length > 0) cargarModificaciones().then(renderCarritoLista);
